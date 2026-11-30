@@ -1211,18 +1211,20 @@ CALL (m) {
   LET free_vars = [c IN range(0, nb-1) WHERE NOT c IN rref.pivots]
   LET nf = size(free_vars)
 
+  // A pivot value that is not an integer means no valid solution: -1 makes the >= 0 test fail.
+  // (Rounding it instead accepted impossible fractional presses on some machines.)
   LET answer = CASE nf
     WHEN 0 THEN
       head([sol IN [[c IN range(0, nb-1) |
         head([ri IN [coll.indexOf(rref.pivots, c)] |
-          CASE WHEN ri >= 0 THEN toInteger(round(rref.mat[ri][nc-1])) ELSE 0 END])
+          CASE WHEN ri >= 0 THEN head([x IN [rref.mat[ri][nc-1]] | CASE WHEN abs(x - round(x)) < 0.000001 THEN toInteger(round(x)) ELSE -1 END]) ELSE 0 END])
       ]] | reduce(s=0, v IN sol | s + v)])
     WHEN 1 THEN
       reduce(best = 99999, fv0 IN range(0, 300) |
         head([sol IN [[c IN range(0, nb-1) |
           CASE WHEN c = free_vars[0] THEN fv0
           ELSE head([ri IN [coll.indexOf(rref.pivots, c)] |
-            CASE WHEN ri >= 0 THEN toInteger(round(rref.mat[ri][nc-1] - rref.mat[ri][free_vars[0]] * toFloat(fv0))) ELSE 0 END]) END
+            CASE WHEN ri >= 0 THEN head([x IN [rref.mat[ri][nc-1] - rref.mat[ri][free_vars[0]] * toFloat(fv0)] | CASE WHEN abs(x - round(x)) < 0.000001 THEN toInteger(round(x)) ELSE -1 END]) ELSE 0 END]) END
         ]] | head([t IN [reduce(s2=0, v IN sol | s2+v)] |
           CASE WHEN all(v IN sol WHERE v >= 0) AND t < best THEN t ELSE best END])])
       )
@@ -1232,9 +1234,7 @@ CALL (m) {
           head([sol IN [[c IN range(0, nb-1) |
             CASE WHEN c = free_vars[0] THEN fv0 WHEN c = free_vars[1] THEN fv1
             ELSE head([ri IN [coll.indexOf(rref.pivots, c)] |
-              CASE WHEN ri >= 0 THEN toInteger(round(
-                rref.mat[ri][nc-1] - rref.mat[ri][free_vars[0]] * toFloat(fv0) - rref.mat[ri][free_vars[1]] * toFloat(fv1)
-              )) ELSE 0 END]) END
+              CASE WHEN ri >= 0 THEN head([x IN [rref.mat[ri][nc-1] - rref.mat[ri][free_vars[0]] * toFloat(fv0) - rref.mat[ri][free_vars[1]] * toFloat(fv1)] | CASE WHEN abs(x - round(x)) < 0.000001 THEN toInteger(round(x)) ELSE -1 END]) ELSE 0 END]) END
           ]] | head([t IN [reduce(s2=0, v IN sol | s2+v)] |
             CASE WHEN all(v IN sol WHERE v >= 0) AND t < b2 THEN t ELSE b2 END])])
         )
@@ -1246,9 +1246,7 @@ CALL (m) {
             head([sol IN [[c IN range(0, nb-1) |
               CASE WHEN c = free_vars[0] THEN fv0 WHEN c = free_vars[1] THEN fv1 WHEN c = free_vars[2] THEN fv2
               ELSE head([ri IN [coll.indexOf(rref.pivots, c)] |
-                CASE WHEN ri >= 0 THEN toInteger(round(
-                  rref.mat[ri][nc-1] - rref.mat[ri][free_vars[0]] * toFloat(fv0) - rref.mat[ri][free_vars[1]] * toFloat(fv1) - rref.mat[ri][free_vars[2]] * toFloat(fv2)
-                )) ELSE 0 END]) END
+                CASE WHEN ri >= 0 THEN head([x IN [rref.mat[ri][nc-1] - rref.mat[ri][free_vars[0]] * toFloat(fv0) - rref.mat[ri][free_vars[1]] * toFloat(fv1) - rref.mat[ri][free_vars[2]] * toFloat(fv2)] | CASE WHEN abs(x - round(x)) < 0.000001 THEN toInteger(round(x)) ELSE -1 END]) ELSE 0 END]) END
             ]] | head([t IN [reduce(s2=0, v IN sol | s2+v)] |
               CASE WHEN all(v IN sol WHERE v >= 0) AND t < b2 THEN t ELSE b2 END])])
           )
